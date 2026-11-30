@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCHIVE // WEIRD FICTION & MATERIALITY</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+    :root {
+      --bg-outer: #050706;
+      --bg-panel: #0b1c14;
+      --bg-header: #08140e;
+      --silver: #d2dbd6;
+      --silver-dim: #7b8c83;
+      --border: #1e3b2c;
+      --red-touch: #c42b2b;
+      --red-glow: rgba(196, 43, 43, 0.18);
+    }
+
+    body.plain-mode {
+      --bg-outer: #e8ecea;
+      --bg-panel: #f4f7f5;
+      --bg-header: #dfe6e2;
+      --silver: #101c16;
+      --silver-dim: #46574e;
+      --border: #b3c2ba;
+      --red-touch: #a31d1d;
+      --red-glow: rgba(163, 29, 29, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-outer);
+      color: var(--silver);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    body:not(.plain-mode)::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(rgba(5, 7, 6, 0) 50%, rgba(0, 0, 0, 0.28) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .terminal-wrap {
+      width: 100%;
+      max-width: 840px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.85), inset 0 0 40px rgba(5, 7, 6, 0.6);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    header {
+      background-color: var(--bg-header);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      color: var(--silver-dim);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background-color: var(--red-touch);
+      border-radius: 50%;
+      margin-right: 8px;
+      box-shadow: 0 0 6px var(--red-touch);
+    }
+
+    button.mode-btn {
+      background: var(--bg-outer);
+      border: 1px solid var(--silver-dim);
+      color: var(--silver);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    button.mode-btn:hover { border-color: var(--red-touch); color: #ffffff; }
+
+    #output {
+      flex-grow: 1;
+      padding: 20px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .entry { margin-bottom: 18px; }
+    .cmd-echo { color: var(--silver-dim); font-weight: 600; }
+    .cmd-echo span { color: var(--red-touch); }
+
+    .entry-title {
+      color: #ffffff;
+      font-weight: 700;
+      border-left: 3px solid var(--red-touch);
+      background: linear-gradient(90deg, var(--red-glow), transparent);
+      padding: 4px 12px;
+      margin: 8px 0;
+    }
+
+    body.plain-mode .entry-title { color: var(--silver); }
+    .entry-body { padding-left: 15px; color: var(--silver); }
+    .red-tag { color: var(--red-touch); font-weight: 700; }
+
+    .controls-area {
+      background-color: var(--bg-header);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+
+    .quick-cmds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+    .chip {
+      background: var(--bg-outer);
+      border: 1px solid var(--border);
+      color: var(--silver);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+
+    .chip:hover { border-color: var(--red-touch); background: var(--bg-panel); }
+    .input-line { display: flex; align-items: center; gap: 8px; }
+    .prompt { color: var(--silver); font-weight: 700; }
+    .prompt .sigil { color: var(--red-touch); }
+
+    input#cmd-input {
+      flex-grow: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      caret-color: var(--red-touch);
+    }
+
+    body.plain-mode input#cmd-input { color: var(--silver); }
+  </style>
+</head>
+<body>
+  <div class="terminal-wrap">
+    <div>
+      <header>
+        <div><span class="status-dot"></span>SYS.ARCHIVE // UŚ KATOWICE [RESTRICTED]</div>
+        <button class="mode-btn" id="toggle-plain">[ TRYB CZYTELNY ]</button>
+      </header>
+      <div id="output"></div>
+    </div>
+    <div class="controls-area">
+      <div class="quick-cmds" id="quick-cmds"></div>
+      <div class="input-line">
+        <span class="prompt" id="prompt-label">guest@archive<span class="sigil">:~$</span></span>
+        <input type="text" id="cmd-input" autocomplete="off" autofocus placeholder="wpisz 'help' lub wybierz komendę..." />
+      </div>
+    </div>
+  </div>
+  <script>
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR7OxKZAujQqG40u2knvuJ4y6q8GWLXq6X9zUyscDhmjjAgU2nanI-cEC9DBcUQ9azFrnr9ngLi-sXZ/pub?gid=0&single=true&output=csv";
+
+    const output = document.getElementById("output");
+    const input = document.getElementById("cmd-input");
+    const quickCmds = document.getElementById("quick-cmds");
+    const promptLabel = document.getElementById("prompt-label");
+
+    let archiveDB = {
+      gathering: {
+        title: "PROTOKÓŁ ZGROMADZENIA // NEXT GATHERING",
+        content: "Oczekiwanie na synchronizację z arkuszem Google Sheets...",
+        password: ""
+      }
+    };
+
+    let awaitingPasswordFor = null;
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i], next = text[i + 1];
+        if (c === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (c === '"') { inQuotes = !inQuotes; }
+        else if (c === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((c === '\n' || c === '\r') && !inQuotes) {
+          if (cell !== "" || row.length > 0) { row.push(cell.trim()); rows.push(row); }
+          row = []; cell = "";
+          if (c === '\r' && next === '\n') i++;
+        } else { cell += c; }
+      }
+      if (cell !== "" || row.length > 0) { row.push(cell.trim()); rows.push(row); }
+      return rows;
+    }
+
+    async function loadSheetData() {
+      if (!SHEET_CSV_URL.startsWith("http")) return;
+      try {
+        const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+        const newDB = {};
+        for (let i = 1; i < rows.length; i++) {
+          const [cmd, title, content, password] = rows[i];
+          if (cmd) {
+            newDB[cmd.toLowerCase()] = {
+              title: title || cmd.toUpperCase(),
+              content: content || "",
+              password: (password || "").toLowerCase()
+            };
+          }
+        }
+        if (Object.keys(newDB).length > 0) archiveDB = newDB;
+      } catch (e) {
+        printHTML(`<div class="red-tag">[WARN] Błąd połączenia z zewnętrznym repozytorium CSV.</div>`);
+      }
+    }
+
+    function printHTML(html) {
+      const div = document.createElement("div");
+      div.className = "entry";
+      div.innerHTML = html;
+      output.appendChild(div);
+      output.scrollTop = output.scrollHeight;
+    }
+
+    function renderQuickButtons() {
+      quickCmds.innerHTML = "";
+      const cmds = ["help", ...Object.keys(archiveDB), "clear"];
+      cmds.forEach(cmd => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.textContent = `[ ${cmd} ]`;
+        btn.onclick = () => executeCommand(cmd);
+        quickCmds.appendChild(btn);
+      });
+    }
+
+    function showRecord(key) {
+      const item = archiveDB[key];
+      const linkedContent = item.content.replace(
+        /(https?:\/\/[^\s]+)/g,
+        '<a href="$1" target="_blank" style="color: var(--red-touch); text-decoration: underline;">$1</a>'
+      );
+      printHTML(`
+        <div class="entry-title">${item.title}</div>
+        <div class="entry-body">${linkedContent}</div>
+      `);
+    }
+
+    function executeCommand(raw) {
+      const val = raw.trim();
+      if (!val) return;
+
+      if (awaitingPasswordFor) {
+        const target = awaitingPasswordFor;
+        awaitingPasswordFor = null;
+        promptLabel.innerHTML = `guest@archive<span class="sigil">:~$</span>`;
+
+        printHTML(`<div class="cmd-echo"><span>&gt;</span> klucz: ********</div>`);
+        if (val.toLowerCase() === archiveDB[target].password) {
+          printHTML(`<div><span class="red-tag">[DOSTĘP PRZYZNANY]</span> Odszyfrowywanie akt...</div>`);
+          showRecord(target);
+        } else {
+          printHTML(`<div class="red-tag">[ODMOWA DOSTĘPU] Nieprawidłowy klucz. Wpisz '${target}', aby spróbować ponownie.</div>`);
+        }
+        return;
+      }
+
+      const cmd = val.toLowerCase();
+      printHTML(`<div class="cmd-echo"><span>&gt;</span> ${val}</div>`);
+
+      if (cmd === "clear") { output.innerHTML = ""; return; }
+
+      if (cmd === "help") {
+        const list = Object.keys(archiveDB).map(k => {
+          const lock = archiveDB[k].password ? ` <span class="red-tag">[KLUCZ]</span>` : "";
+          return `  • ${k}${lock}`;
+        }).join("\n");
+        printHTML(`<div>Dostępne komendy w archiwum:\n${list}\n  • clear (wyczyść ekran)</div>`);
+        return;
+      }
+
+      if (archiveDB[cmd]) {
+        if (archiveDB[cmd].password) {
+          awaitingPasswordFor = cmd;
+          promptLabel.innerHTML = `klucz dla [${cmd}]<span class="sigil">:</span>`;
+          printHTML(`<div><span class="red-tag">[SEKTOR ZASTRZEŻONY]</span> Podaj hasło dostępu:</div>`);
+        } else {
+          showRecord(cmd);
+        }
+        return;
+      }
+
+      printHTML(`<div class="red-tag">[BŁĄD] Nieznana komenda: '${val}'. Wpisz 'help'.</div>`);
+    }
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { executeCommand(input.value); input.value = ""; }
+    });
+
+    document.getElementById("toggle-plain").addEventListener("click", () => {
+      document.body.classList.toggle("plain-mode");
+    });
+
+    (async () => {
+      printHTML(`<div>Inicjalizacja połączenia z Archiwum...\nWpisz <b>help</b> lub kliknij jedną z komend poniżej.</div>`);
+      await loadSheetData();
+      renderQuickButtons();
+    })();
+  </script>
+</body>
+</html>
